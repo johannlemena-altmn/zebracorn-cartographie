@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Projet Zebracorn — Cartographie</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#ffffff;--bg2:#f7f6f3;--bg3:#eeece8;
+  --text:#1a1a2e;--text2:#555;--text3:#999;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.18);
+  --ac:#1EBBF0;--p1:#C8582A;--p2:#C8862A;--p3:#aaa;
+  --r:10px;--rl:14px;
+  --font-body:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --font-mono:'SF Mono','Fira Code',monospace;
+  --font-serif:Georgia,'Times New Roman',serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#141420;--bg2:#1d1d2e;--bg3:#26263a;
+    --text:#eeecf0;--text2:#aaa;--text3:#666;
+    --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.18);
+  }
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.5;min-height:100vh;}
+a{color:var(--ac);text-decoration:none;}a:hover{text-decoration:underline;}
+
+/* LAYOUT */
+.container{max-width:900px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+
+/* HEADER */
+.hdr{border-bottom:1px solid var(--border);padding-bottom:1.2rem;margin-bottom:1.2rem;}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.hdr-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.hdr-title{font-size:28px;font-weight:700;letter-spacing:-1px;color:var(--text);}
+.hdr-sub{font-size:13px;color:var(--text2);margin-top:3px;}
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;}
+.prog-label{font-size:11px;color:var(--text3);}
+.prog-bar{width:150px;height:5px;border-radius:3px;background:var(--bg3);overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;background:var(--ac);transition:width .4s;}
+.view-btns{display:flex;gap:6px;}
+.vbtn{font-size:11px;padding:5px 11px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--font-body);}
+.vbtn.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;}
+
+/* SEARCH */
+.search-wrap{margin-bottom:.8rem;}
+.search-wrap input{width:100%;padding:10px 14px;border:1px solid var(--border2);border-radius:var(--rl);background:var(--bg2);color:var(--text);font-size:14px;font-family:var(--font-body);outline:none;transition:border-color .15s;}
+.search-wrap input:focus{border-color:var(--ac);}
+.search-wrap input::placeholder{color:var(--text3);}
+
+/* FILTERS */
+.filter-section{margin-bottom:.6rem;}
+.filter-label{font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.row::-webkit-scrollbar{display:none;}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .12s;font-family:var(--font-body);}
+.chip:hover{border-color:var(--ac);color:var(--ac);}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;}
+.chip.p1-on{background:var(--p1);border-color:var(--p1);color:#fff;}
+.chip.p2-on{background:var(--p2);border-color:var(--p2);color:#fff;}
+
+/* GRID */
+#grid{display:grid;gap:10px;grid-template-columns:1fr;margin-bottom:2rem;}
+@media(min-width:420px){#grid{grid-template-columns:repeat(2,1fr);}}
+@media(min-width:640px){#grid{grid-template-columns:repeat(3,1fr);}}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-left:3px solid transparent;border-radius:0 var(--rl) var(--rl) 0;padding:13px 13px 10px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,background .15s;}
+.card:hover{background:var(--bg);border-color:var(--border2);}
+.card:hover .card-link{opacity:1;}
+.card.p1{border-left-color:var(--p1);}
+.card.p2{border-left-color:var(--p2);}
+.card.p3{border-left-color:var(--border);}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;}
+.card-priority{font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.05em;}
+.card-ct{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600;}
+.card-name{font-size:14px;font-weight:600;color:var(--text);line-height:1.3;}
+.card-desc{font-size:11px;color:var(--text2);line-height:1.5;flex:1;}
+.card-tags{display:flex;flex-wrap:wrap;gap:3px;}
+.tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;}
+.card-bottom{border-top:1px solid var(--border);padding-top:7px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.dots{display:flex;gap:3px;align-items:center;}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid;cursor:pointer;transition:background .12s;flex-shrink:0;}
+.card-step{font-size:10px;color:var(--text3);text-align:right;flex:1;line-height:1.3;}
+.card-link{font-size:11px;color:var(--ac);font-weight:600;opacity:.7;transition:opacity .12s;flex-shrink:0;}
+.card-link:hover{opacity:1;text-decoration:underline;}
+
+/* SECTIONS STATIQUES */
+.sec-head{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);padding:1.5rem 0 .7rem;border-top:1px solid var(--border);margin-top:1.5rem;}
+.dim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem;}
+@media(max-width:480px){.dim-grid{grid-template-columns:repeat(2,1fr);}}
+.dim{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;}
+.dim-label{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--p1);margin-bottom:3px;}
+.dim-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.dim-desc{font-size:11px;color:var(--text2);line-height:1.4;}
+.dim.star{border-color:var(--ac);}
+.dim.star .dim-label{color:var(--ac);}
+.eg{border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:8px;border-left:3px solid var(--border);}
+.eg.a{border-left-color:var(--p1);}
+.eg.b{border-left-color:var(--ac);}
+.eg.c{border-left-color:var(--p2);}
+.eg-label{font-family:var(--font-mono);font-size:10px;font-weight:600;margin-bottom:3px;}
+.eg.a .eg-label{color:var(--p1);}
+.eg.b .eg-label{color:var(--ac);}
+.eg.c .eg-label{color:var(--p2);}
+.eg-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:7px;}
+.eg-desc{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:6px;}
+.eg-q{font-size:11px;color:var(--text3);}
+
+/* EMPTY */
+#empty{display:none;text-align:center;padding:2.5rem;color:var(--text3);font-style:italic;font-size:15px;}
+
+/* FOOTER */
+.footer{text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text3);letter-spacing:.08em;padding-top:2rem;border-top:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <div class="hdr-label">Projet Zebracorn · v3.1 · Mai 2026</div>
+      <div class="hdr-title">cartographie.</div>
+      <div class="hdr-sub">Second cerveau · <span id="cnt">—</span> entrées · <span id="p1txt">—</span> P1 engagés</div>
+    </div>
+    <div class="hdr-right">
+      <div class="view-btns">
+        <button class="vbtn on" id="v-all" onclick="sv('all')">Toutes</button>
+        <button class="vbtn" id="v-sp" onclick="sv('sprint')">Sprint P1</button>
+      </div>
+      <div>
+        <div class="prog-label" id="prog-label">— / — P1</div>
+        <div class="prog-bar"><div class="prog-fill" id="pbf" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-wrap">
+  <input type="text" id="srch" placeholder="🔍  Rechercher un acteur, un secteur, un type…" oninput="render()">
+</div>
+
+<!-- FILTRES -->
+<div class="filter-section">
+  <div class="filter-label">Projets</div>
+  <div class="row" id="row-p">
+    <button class="chip on" id="pf-all" onclick="fp('all')">Tous</button>
+    <button class="chip" id="pf-B" onclick="fp('B')"><span style="color:#0D7377;">●</span> Boussole</button>
+    <button class="chip" id="pf-HC" onclick="fp('HC')"><span style="color:#C8582A;">●</span> Hors-champs</button>
+    <button class="chip" id="pf-S" onclick="fp('S')"><span style="color:#C8862A;">●</span> Studio / AMO</button>
+    <button class="chip" id="pf-MR" onclick="fp('MR')"><span style="color:#7C3AED;">●</span> Mémoire</button>
+    <button class="chip" id="pf-Z" onclick="fp('Z')">● Zebracorn</button>
+  </div>
+</div>
+
+<div class="filter-section">
+  <div class="filter-label">Type de contenu</div>
+  <div class="row">
+    <button class="chip on" id="ct-all" onclick="fct('all')">Tous</button>
+    <button class="chip" id="ct-livre" onclick="fct('livre')">Livre</button>
+    <button class="chip" id="ct-video" onclick="fct('video')">Vidéo</button>
+    <button class="chip" id="ct-podcast" onclick="fct('podcast')">Podcast</button>
+    <button class="chip" id="ct-pdf" onclick="fct('pdf')">PDF / Rapport</button>
+    <button class="chip" id="ct-org" onclick="fct('org')">Organisation</button>
+    <button class="chip" id="ct-outil" onclick="fct('outil')">Outil</button>
+    <button class="chip" id="ct-lieu" onclick="fct('lieu')">Lieu à visiter</button>
+    <button class="chip" id="ct-expert" onclick="fct('expert')">Expert</button>
+    <button class="chip" id="ct-startup" onclick="fct('startup')">Startup</button>
+  </div>
+</div>
+
+<div class="filter-section" style="margin-bottom:1.4rem;">
+  <div class="filter-label">Priorité & Secteur</div>
+  <div class="row">
+    <button class="chip on" id="pr-all" onclick="fpr('all')">Toutes priorités</button>
+    <button class="chip" id="pr-1" onclick="fpr('1')" style="border-color:var(--p1);color:var(--p1);">P1</button>
+    <button class="chip" id="pr-2" onclick="fpr('2')" style="border-color:var(--p2);color:var(--p2);">P2</button>
+    <button class="chip" id="pr-3" onclick="fpr('3')">P3</button>
+    <span style="width:1px;height:20px;background:var(--border2);align-self:center;flex-shrink:0;"></span>
+    <button class="chip" id="fs-mada" onclick="fs('Madagascar')">🌍 Madagascar</button>
+    <button class="chip" id="fs-archi" onclick="fs('Architecture frugale')">Archi frugale</button>
+    <button class="chip" id="fs-low" onclick="fs('Low-tech')">Low-tech</button>
+    <button class="chip" id="fs-circ" onclick="fs('Circularité')">Circularité</button>
+    <button class="chip" id="fs-dem" onclick="fs('Démocratie')">Démocratie</button>
+    <button class="chip" id="fs-pros" onclick="fs('Prospective')">Prospective</button>
+    <button class="chip" id="fs-fin" onclick="fs('Finance durable')">Finance</button>
+  </div>
+</div>
+
+<!-- GRILLE CARTES -->
+<div id="grid"></div>
+<div id="empty">Aucune entrée pour ces filtres.</div>
+
+<!-- GRILLE 9 DIMENSIONS -->
+<div class="sec-head">Grille d'observation systémique · 9 dimensions</div>
+<p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">4 usages simultanés, pas séquentiels : méthode d'analyse (mémoire) · cadre AMO (Studio) · outil de médiation (ateliers) · boussole critique (public).</p>
+<div class="dim-grid">
+  <div class="dim"><div class="dim-label">A — Matière</div><div class="dim-desc">Matériaux, provenance, réemploi, dépendance industrielle, réparabilité</div></div>
+  <div class="dim"><div class="dim-label">B — Énergie</div><div class="dim-desc">Énergie grise, chauffage, résilience, dépendances systèmes</div></div>
+  <div class="dim"><div class="dim-label">C — Usage</div><div class="dim-desc">Qui utilise, intensité, flexibilité, lien social ou isolement</div></div>
+  <div class="dim"><div class="dim-label">D — Gouvernance</div><div class="dim-desc">Qui décide, finance, arbitre, porte le risque</div></div>
+  <div class="dim star"><div class="dim-label">F ★ Cognition</div><div class="dim-desc">Apaisement ou surcharge ? Silence, lenteur, appropriation. Lien direct Boussole.</div></div>
+  <div class="dim"><div class="dim-label">E — Temporalité</div><div class="dim-desc">Durée de vie, réversibilité, 10 ou 80 ans</div></div>
+  <div class="dim"><div class="dim-label">G — Territoire</div><div class="dim-desc">Artificialisation, eau, biodiversité, vivant</div></div>
+  <div class="dim"><div class="dim-label">H — Économie</div><div class="dim-desc">Coût initial vs maintenance, qui profite vraiment</div></div>
+  <div class="dim"><div class="dim-label">I — Narratif</div><div class="dim-desc">Le récit masque-t-il des impacts ? Greenwashing ?</div></div>
+</div>
+
+<!-- 3 PROJETS -->
+<div class="sec-head">Trois projets à analyser avec la grille</div>
+<div class="eg a">
+  <div class="eg-label">A · Greenwashing techno</div>
+  <div class="eg-name">The Edge, Amsterdam</div>
+  <div class="eg-desc">PLP Architecture, 2014. BREEAM Outstanding 98.4%. 28 000 capteurs IoT, IA, app pour chaque bureau. Empreinte carbone massive à la construction, dépendance tech totale. Dimension F : hyperstimulation numérique permanente.</div>
+  <div class="eg-q">→ Quand les systèmes tombent, que reste-t-il ? La sobriété affichée compense-t-elle l'empreinte réelle ?</div>
+</div>
+<div class="eg b">
+  <div class="eg-label">B · Réellement frugal</div>
+  <div class="eg-name">Grand Parc Bordeaux <a href="https://www.lacatonvassal.com/index.php?idp=56" target="_blank" style="font-size:12px;">↗</a></div>
+  <div class="eg-desc">Lacaton & Vassal, 2017. 530 logements sans démolition. 50k€/logement vs 150k€ reconstruction. Les habitants sont restés chez eux pendant les travaux. Prix Pritzker 2021.</div>
+  <div class="eg-q">→ En quoi "ne pas démolir" est-il politiquement radical ? Qu'est-ce que la grille voit que BREEAM ignore ?</div>
+</div>
+<div class="eg c">
+  <div class="eg-label">C · Intermédiaire</div>
+  <div class="eg-name">Clichy-Batignolles, Paris 17e</div>
+  <div class="eg-desc">Éco-quartier certifié, 2017-2023. Bonnes intentions, mais construction lourde ex-nihilo, systèmes complexes, aucune logique réemploi. Sobriété surtout déclarative. Dimension I : le récit "éco" masque une logique immobilière classique.</div>
+  <div class="eg-q">→ Où est la limite entre amélioration réelle et greenwashing progressif ?</div>
+</div>
+
+<div class="footer">PROJET ZEBRACORN · SECOND CERVEAU · MAI 2026</div>
+
+</div><!-- /container -->
+
+<script>
+const PC={B:'#0D7377',HC:'#C8582A',S:'#C8862A',MR:'#7C3AED',Z:'#888'};
+const PBG={B:'#E1F5EE',HC:'#FAECE7',S:'#FEF3E8',MR:'#F3F0FF',Z:'#F2F2F2'};
+const PL={B:'Boussole',HC:'Hors-champs',S:'Studio/AMO',MR:'Mémoire',Z:'Zebracorn'};
+const STAT=['todo','read','contacted','visited','partner'];
+const SL={todo:'À explorer',read:'Lu',contacted:'Contacté',visited:'Visité',partner:'Partenaire'};
+const SC={todo:'rgba(0,0,0,0.15)',read:'#0D7377',contacted:'#C8582A',visited:'#C8862A',partner:'#7C3AED'};
+const CTB={livre:'#E1F5EE',video:'#E6F1FB',podcast:'#F3F0FF',pdf:'#FEF3E8',org:'#F2F2F2',outil:'#EAF3DE',lieu:'#FAECE7',expert:'#FEF3E8',startup:'#EDE9FE'};
+const CTC={livre:'#0F6E56',video:'#185FA5',podcast:'#534AB7',pdf:'#854F0B',org:'#555',outil:'#3B6D11',lieu:'#993C1D',expert:'#714309',startup:'#3C3489'};
+const CTN={livre:'Livre',video:'Vidéo',podcast:'Podcast',pdf:'PDF',org:'Organisation',outil:'Outil',lieu:'Lieu',expert:'Expert',startup:'Startup'};
+
+const A=[
+  {id:'lacaton',n:'Lacaton & Vassal',cat:'Architecture frugale',ct:'org',at:'Architecte',p:1,proj:['S','MR'],d:'Transformation sans démolition. Prix Pritzker 2021. Grand Parc Bordeaux — cas d\'étude fondamental.',s:'Conférence Pritzker YouTube (45 min)',l:'https://www.lacatonvassal.com'},
+  {id:'bouchain',n:'Patrick Bouchain',cat:'Démocratie',ct:'org',at:'Architecte',p:1,proj:['S','HC','B'],d:'Chantier ouvert, communs, processus participatifs. Usage avant objet. Anti-architecture spectaculaire.',s:'Livre Construire autrement (Actes Sud)',l:''},
+  {id:'kere',n:'Francis Kéré',cat:'Architecture frugale',ct:'org',at:'Architecte',p:1,proj:['S','Z'],d:'AMO communautaire Burkina Faso. Matériaux locaux. Modèle pour Madagascar. Prix Pritzker 2022.',s:'Conférence TED en ligne',l:'https://kere-architecture.com'},
+  {id:'madec',n:'Philippe Madec',cat:'Architecture frugale',ct:'org',at:'Architecte',p:2,proj:['S','MR'],d:'Figure centrale frugalité France. Co-auteur Manifeste frugalité heureuse.',s:'frugalite.org',l:'https://frugalite.org'},
+  {id:'gaillard',n:'Clément Gaillard',cat:'Architecture frugale',ct:'org',at:'Architecte',p:2,proj:['S','B'],d:'Pédagogie espace, matérialité, économie de moyens, narration spatiale.',s:'clementgaillard.com + Instagram',l:'https://clementgaillard.com'},
+  {id:'pallasmaa',n:'Juhani Pallasmaa',cat:'Architecture frugale',ct:'expert',at:'Chercheur',p:2,proj:['S','B'],d:'The Eyes of the Skin. Phénoménologie spatiale, cognition. Lien direct Boussole dim. F.',s:'Extraits disponibles en ligne',l:''},
+  {id:'vanlengen',n:'Johan van Lengen',cat:'Architecture frugale',ct:'livre',at:'Auteur',p:1,proj:['S','Z'],d:'L\'architecte aux pieds nus ; manuel d\'autoconstruction. Référence pour Madagascar.',s:'Librairie spécialisée',l:''},
+  {id:'bellevilles',n:'Bellevilles',cat:'Architecture frugale',ct:'org',at:'Collectif',p:2,proj:['S'],d:'Collectif parisien. Ville ordinaire, réhabilitation douce, travail avec l\'existant.',s:'bellevilles.fr',l:'https://bellevilles.fr'},
+  {id:'bihouix',n:'Philippe Bihouix',cat:'Low-tech',ct:'expert',at:'Ingénieur',p:1,proj:['MR','S','HC'],d:'L\'Âge des Low Tech. Contraintes matérielles, métaux critiques. Fond thermodynamique.',s:'Livre prioritaire + conférences YouTube',l:''},
+  {id:'keller',n:'Arthur Keller',cat:'Low-tech',ct:'expert',at:'Chercheur',p:2,proj:['B','MR','HC','Z'],d:'Résilience systémique, impédimontologie. Institut i3. Vulnérabilités et interdépendances.',s:'Conférences YouTube + i3-institut.org',l:'https://i3-institut.org'},
+  {id:'hamant',n:'Olivier Hamant',cat:'Low-tech',ct:'expert',at:'Chercheur',p:2,proj:['B','MR','S'],d:'Robustesse vs optimisation. Anti-performance. Biologie végétale et design du vivant.',s:'Débat Keller/Hamant sur YouTube',l:''},
+  {id:'monnin',n:'Alexandre Monnin',cat:'Low-tech',ct:'expert',at:'Chercheur',p:1,proj:['MR','S','Z'],d:'Réparons le monde. Redirection écologique, héritage matériel, fermeture systèmes.',s:'Livre — intro + conclusion d\'abord',l:''},
+  {id:'bellastock',n:'Bellastock ★',cat:'Circularité',ct:'org',at:'Collectif',p:1,proj:['S','B','Z'],d:'Chantiers participatifs avec réemploi. Festival annuel. Formation low-tech en acte. PRIORITÉ ABSOLUE de la liste.',s:'bellastock.com — dates festival + contacter',l:'https://bellastock.com'},
+  {id:'cycleup',n:'Cycle Up',cat:'Circularité',ct:'org',at:'Plateforme',p:2,proj:['S','MR'],d:'Plateforme réemploi matériaux construction. Logistique réelle, filières, contraintes terrain.',s:'cycleup.fr',l:'https://cycleup.fr'},
+  {id:'plateau',n:'Plateau Urbain',cat:'Circularité',ct:'org',at:'Organisation',p:2,proj:['S','HC'],d:'Réemploi espaces vides. Occupation temporaire. Tiers-lieux participatifs.',s:'plateau-urbain.com',l:'https://plateau-urbain.com'},
+  {id:'senseville',n:'Le Sens de la Ville',cat:'Démocratie',ct:'org',at:'SCOP',p:1,proj:['HC','S','B'],d:'SCOP stratégie urbaine (pas un podcast). Urbanisme participatif, médiation, concertation. Fondée 2015.',s:'lesensdelaville.com',l:'https://lesensdelaville.com'},
+  {id:'la27',n:'La 27e Région',cat:'Démocratie',ct:'org',at:'Organisation',p:2,proj:['HC','B'],d:'Innovation publique, design de service. Transformer les institutions par le bas.',s:'la27eregion.fr',l:'https://la27eregion.fr'},
+  {id:'etic',n:'ETIC',cat:'Circularité',ct:'org',at:'Incubateur',p:2,proj:['S','Z'],d:'Incubateur entrepreneurs à impact territorial. Tiers-lieux, revitalisation villes moyennes.',s:'Rechercher ETIC incubateur impact',l:''},
+  {id:'vv',n:'Villages Vivants',cat:'Circularité',ct:'org',at:'Foncière',p:2,proj:['S','Z'],d:'Foncière solidaire. Revitalisation villages. Modèle proche SCIC.',s:'villagesvivants.com',l:'https://villagesvivants.com'},
+  {id:'caue',n:'CAUE',cat:'Architecture frugale',ct:'org',at:'Institution',p:1,proj:['S'],d:'Conseil gratuit architecture et urbanisme. Porte d\'entrée arbitrages réels locaux. Un par département.',s:'Trouver le CAUE de ton département',l:'https://fncaue.fr'},
+  {id:'ademe',n:'ADEME',cat:'Circularité',ct:'org',at:'Institution',p:2,proj:['MR','S'],d:'Guides ACV bâtiment, réemploi, sobriété. Source données mémoire Regen.',s:'ademe.fr',l:'https://ademe.fr'},
+  {id:'miqcp',n:'MIQCP — Guides MOA/AMO/MOE',cat:'Architecture frugale',ct:'pdf',at:'Institution',p:2,proj:['S'],d:'Guides pratiques rôles MOA, AMO, MOE. Téléchargeables gratuitement.',s:'miqcp.gouv.fr',l:'https://www.miqcp.gouv.fr/index.php/guides-et-dossiers-thematiques'},
+  {id:'re2020',n:'RE2020 — Réglementation bâtiment',cat:'Architecture frugale',ct:'pdf',at:'Institution',p:2,proj:['MR','S'],d:'Réglementation Environnementale 2020. ACV, carbone, confort d\'été. Base réglementaire.',s:'rt-batiment.fr',l:'https://www.rt-batiment.fr/re2020/'},
+  {id:'arep',n:'AREP',cat:'Architecture frugale',ct:'org',at:'Agence',p:3,proj:['S','MR'],d:'Architecture limites planétaires (filiale SNCF). Sols, climat, infrastructures.',s:'arep.fr',l:'https://www.arep.fr'},
+  {id:'grandparc',n:'Grand Parc Bordeaux',cat:'Architecture frugale',ct:'lieu',at:'Projet bâti',p:1,proj:['S','MR'],d:'Lacaton & Vassal. 530 logements sans démolition. Cas d\'étude fondamental de la grille.',s:'Visiter + rapport d\'observation à écrire',l:'https://www.lacatonvassal.com/index.php?idp=56'},
+  {id:'toirboisle',n:'Tour Bois-le-Prêtre',cat:'Architecture frugale',ct:'lieu',at:'Projet bâti',p:2,proj:['S','MR'],d:'Lacaton & Vassal. Paris 17e. Réhabilitation sans démolition, ajout de loggias.',s:'Visiter + photos + appliquer la grille',l:''},
+  {id:'shiftbat',n:'Shift Project — Décarbonation bâtiments',cat:'Architecture frugale',ct:'pdf',at:'Think tank',p:2,proj:['S','MR'],d:'Rapport de concertation 2025. Stratégie décarbonation du bâtiment.',s:'PDF direct — The Shift Project',l:'https://theshiftproject.org/app/uploads/2025/01/CONCERTATION-decarbonation-batiments-THESHIFTPROJECT.pdf'},
+  {id:'traceforgood',n:'Trace for Good',cat:'Circularité',ct:'outil',at:'Startup',p:2,proj:['S','Z'],d:'Mesure et suivi impact environnemental. Design exemplaire à analyser pour l\'interface Filtre.',s:'traceforgood.com — analyser le design',l:'https://www.traceforgood.com/fr'},
+  {id:'celsius',n:'Celsius Energy',cat:'Low-tech',ct:'startup',at:'Startup',p:2,proj:['S','MR'],d:'Géothermie urbaine sobre. Alternative aux PAC classiques. Terrain mémoire potentiel.',s:'celsiusenergy.com',l:'https://celsiusenergy.com'},
+  {id:'johnston',n:'Johnston Circular — Éco. fonctionnalité',cat:'Circularité',ct:'expert',at:'Expert',p:2,proj:['S','MR'],d:'François Johnston. Économie de la fonctionnalité appliquée au bâtiment. Service vs produit.',s:'smart2circle.com',l:'https://smart2circle.com/rencontre-avec-francois-johnston-de-johnston-circular/'},
+  {id:'babikian',n:'Laurent Babikian — Finance durable',cat:'Finance durable',ct:'expert',at:'Expert',p:3,proj:['S','HC'],d:'Finance réellement durable vs greenwashing financier. Positive Finance.',s:'positivefinance.com',l:'https://www.positivefinance.com/fr/laurent-babikian/'},
+  {id:'frugaliteorg',n:'Frugalité Heureuse (site)',cat:'Architecture frugale',ct:'org',at:'Mouvement',p:2,proj:['S','MR'],d:'Plateforme du mouvement Madec. Ressources, manifeste, exemples de projets frugaux.',s:'frugalite.org',l:'https://frugalite.org'},
+  {id:'conefutur',n:'Cône du futur — Ateliers des Futurs',cat:'Prospective',ct:'outil',at:'Méthode',p:2,proj:['B','HC','Z'],d:'Outil prospective : futurs probable, plausible, possible, préférable. Utile pour ateliers Boussole et Hors-champs.',s:'atelierdesfuturs.org',l:'https://atelierdesfuturs.org/q061-explorer-des-futurs-daccord-mais-lesquels/'},
+  {id:'muelab',n:'Mue Lab — Design fiction',cat:'Prospective',ct:'org',at:'Organisation',p:2,proj:['B','Z'],d:'Design fiction pour conversations stratégiques. Méthode pour imaginer des futurs en groupe. Lien direct démarche Boussole.',s:'mue-lab.com',l:'https://mue-lab.com/formation/faciliter-les-conversations-strategiques-grace-au-design-fiction/'},
+  {id:'pixelis',n:'Pixelis — Design fiction',cat:'Prospective',ct:'org',at:'Agence',p:3,proj:['Z','B'],d:'Agence design fiction pour futurs organisationnels. Ressource méthodologique.',s:'pixelis.com',l:'https://www.pixelis.com/comment-predire-lavenir-de-nos-organisations-le-role-du-design-fiction/'},
+  {id:'mieuxagence',n:'Mieux — Agence conseil créative',cat:'Prospective',ct:'org',at:'Agence',p:2,proj:['Z','B'],d:'Conseil et créatif, innovation responsable, facilitation, pédagogie. Inspiration design de la Boussole.',s:'mieux.com — analyser métiers et design',l:'https://mieux.com'},
+  {id:'comarchi',n:'Com d\'Archi',cat:'Architecture frugale',ct:'podcast',at:'Média',p:2,proj:['S','MR'],d:'Podcast bilingue architecture. Nombreux épisodes sur frugalité et transition.',s:'Apple Podcasts / Spotify',l:'https://podcasts.apple.com/fr/podcast/com-darchi/id1506890516'},
+  {id:'ensapb',n:'Podcast Transitions (ENSA-PB)',cat:'Architecture frugale',ct:'podcast',at:'Média',p:2,proj:['S','MR'],d:'Chaire MAGE. Architecture, territoire, mutations écologiques et sociales.',s:'paris-belleville.archi.fr/transitions/',l:'https://www.paris-belleville.archi.fr/transitions/'},
+  {id:'l1',n:'L\'Âge des Low Tech',cat:'Low-tech',ct:'livre',at:'Bihouix',p:1,proj:['MR','S','Z'],d:'Socle thermodynamique indispensable. Court et dense. Lire en premier.',s:'Librairie / en ligne',l:''},
+  {id:'l2',n:'L\'architecte aux pieds nus',cat:'Architecture frugale',ct:'livre',at:'van Lengen',p:1,proj:['S','Z'],d:'Manuel d\'autoconstruction. Construction sans formation formelle. Référence Madagascar.',s:'Librairie spécialisée',l:''},
+  {id:'l3',n:'Réparons le monde',cat:'Low-tech',ct:'livre',at:'Monnin',p:1,proj:['MR','S','Z'],d:'Redirection écologique, héritage matériel, fermeture de systèmes techniques.',s:'Intro + conclusion d\'abord',l:''},
+  {id:'l4',n:'Construire autrement',cat:'Démocratie',ct:'livre',at:'Bouchain',p:2,proj:['S','HC'],d:'Usage, participation, processus ouverts. Anti-architecture spectaculaire.',s:'Actes Sud — librairie',l:''},
+  {id:'l5',n:'Manifeste Frugalité heureuse',cat:'Architecture frugale',ct:'livre',at:'Madec et al.',p:2,proj:['S','MR'],d:'Lire comme déplacement du prestige architectural, pas comme manifeste moral.',s:'frugalite.org + librairie',l:'https://frugalite.org'},
+  {id:'l6',n:'The Eyes of the Skin',cat:'Architecture frugale',ct:'livre',at:'Pallasmaa',p:2,proj:['S','B'],d:'Phénoménologie et cognition spatiale. Dimension F de la grille systémique.',s:'Extraits disponibles en ligne',l:''},
+  {id:'l7',n:'Architecture sans architectes',cat:'Architecture frugale',ct:'livre',at:'Rudofsky',p:2,proj:['S','Z'],d:'Éd. du Chêne 1977 — épuisé, bouquiniste. Ou version EN archive.org.',s:'Bouquiniste / archive.org',l:'https://archive.org/details/architecturewith0000rudo_u5h8'},
+  {id:'l8',n:'L\'Otium du peuple',cat:'Prospective',ct:'livre',at:'Pire',p:2,proj:['B','Z'],d:'Jean-Miguel Pire. Reconquête du temps libre. Lien Boussole — économie de l\'attention.',s:'Fnac / librairie',l:'https://www.fnac.com/ia461790/Jean-Miguel-Pire'},
+  {id:'ekokaza',n:'Eko Kaza — Madagascar',cat:'Madagascar',ct:'org',at:'Entreprise',p:1,proj:['S','Z'],d:'Arthur Besse. Éco-construction super adobe, terre crue, matériaux naturels. Nosy Faly.',s:'Rechercher contact Eko Kaza Madagascar',l:''},
+  {id:'plastikoo',n:'Plastikôo Madagascar',cat:'Madagascar',ct:'startup',at:'Startup',p:1,proj:['S','MR','Z'],d:'Briques modulaires déchets plastiques. Orange Award Afrique 2024.',s:'Rechercher Plastikôo Madagascar',l:''},
+  {id:'geoenergy',n:'FranceGéoénergie',cat:'Low-tech',ct:'org',at:'Organisation',p:3,proj:['S','MR'],d:'Géothermie et énergies locales sobres. Alternative aux systèmes tech-intensifs.',s:'francegeoenergie.fr',l:'https://www.francegeoenergie.fr'},
+  {id:'ush',n:'USH — Bailleurs sociaux',cat:'Architecture frugale',ct:'org',at:'Institution',p:3,proj:['S'],d:'Union Sociale pour l\'Habitat. Comprendre la chaîne de décision réelle.',s:'union-habitat.org',l:'https://www.union-habitat.org'},
+  {id:'glorieuses',n:'2030 Glorieuses',cat:'Low-tech',ct:'podcast',at:'Média',p:3,proj:['MR','B'],d:'Podcast transition. Utile pour imaginaires. À filtrer idéologiquement.',s:'Spotify / toutes plateformes',l:''},
+];
+
+let statuses={},fProj='all',fCT='all',fPri='all',fSec='all',view='all';
+
+function load(){try{const d=localStorage.getItem('pz-st');if(d)statuses=JSON.parse(d);}catch(e){}render();}
+function save(){try{localStorage.setItem('pz-st',JSON.stringify(statuses));}catch(e){}}
+function fp(v){fProj=v;document.querySelectorAll('[id^="pf-"]').forEach(b=>b.classList.remove('on'));document.getElementById('pf-'+v)?.classList.add('on');render();}
+function fct(v){fCT=v;document.querySelectorAll('[id^="ct-"]').forEach(b=>b.classList.remove('on'));document.getElementById('ct-'+v)?.classList.add('on');render();}
+function fpr(v){fPri=v===fPri?'all':v;document.querySelectorAll('[id^="pr-"]').forEach(b=>b.classList.remove('on'));const k=fPri==='all'?'pr-all':'pr-'+fPri;document.getElementById(k)?.classList.add('on');if(fPri==='all')document.getElementById('pr-all')?.classList.add('on');render();}
+function fs(s){fSec=s===fSec?'all':s;render();}
+function sv(v){view=v;document.getElementById('v-all').classList.toggle('on',v==='all');document.getElementById('v-sp').classList.toggle('on',v==='sprint');render();}
+function cycleSt(id,e){e.stopPropagation();const c=statuses[id]||'todo';statuses[id]=STAT[(STAT.indexOf(c)+1)%STAT.length];save();render();}
+
+function render(){
+  const q=(document.getElementById('srch')?.value||'').toLowerCase();
+  const vis=A.filter(a=>{
+    if(view==='sprint'&&a.p!==1)return false;
+    if(fProj!=='all'&&!a.proj.includes(fProj))return false;
+    if(fCT!=='all'&&a.ct!==fCT)return false;
+    if(fPri!=='all'&&String(a.p)!==fPri)return false;
+    if(fSec!=='all'&&a.cat!==fSec)return false;
+    if(q&&!a.n.toLowerCase().includes(q)&&!a.d.toLowerCase().includes(q)&&!a.cat.toLowerCase().includes(q))return false;
+    return true;
+  });
+  document.getElementById('cnt').textContent=vis.length+'/'+A.length;
+  const p1=A.filter(x=>x.p===1),p1e=p1.filter(x=>statuses[x.id]&&statuses[x.id]!=='todo').length;
+  document.getElementById('p1txt').textContent=p1e+'/'+p1.length+' P1 engagés';
+  document.getElementById('prog-label').textContent=p1e+'/'+p1.length+' P1';
+  document.getElementById('pbf').style.width=Math.round(p1e/p1.length*100)+'%';
+  const grid=document.getElementById('grid'),empty=document.getElementById('empty');
+  if(!vis.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  const PRC={'1':'var(--p1)','2':'var(--p2)','3':'var(--p3)'};
+  grid.innerHTML=vis.map(a=>{
+    const st=statuses[a.id]||'todo';
+    const dots=STAT.map((s,i)=>{
+      const f=STAT.indexOf(st)>=i;
+      const bg=f?SC[s]:'transparent';
+      const bc=f?SC[s]:'rgba(0,0,0,0.15)';
+      return `<span class="dot" onclick="cycleSt('${a.id}',event)" title="${SL[s]}" style="background:${bg};border-color:${bc};"></span>`;
+    }).join('');
+    const tags=a.proj.map(p=>`<span class="tag" style="background:${PBG[p]};color:${PC[p]};">${PL[p]}</span>`).join('');
+    const ctTag=`<span class="card-ct" style="background:${CTB[a.ct]||'#eee'};color:${CTC[a.ct]||'#555'};">${CTN[a.ct]||a.ct}</span>`;
+    const lnk=a.l?`<a class="card-link" href="${a.l}" target="_blank" onclick="event.stopPropagation()">↗</a>`:'';
+    return `<div class="card p${a.p}">
+<div class="card-top">
+  <span class="card-priority" style="color:${PRC[a.p]};">P${a.p} · ${a.at}</span>
+  <div style="display:flex;gap:5px;align-items:center;">${ctTag}${lnk}</div>
+</div>
+<div class="card-name">${a.n}</div>
+<div class="card-desc">${a.d}</div>
+<div class="card-tags">${tags}</div>
+<div class="card-bottom">
+  <div class="dots">${dots}</div>
+  <div class="card-step">${a.s}</div>
+</div>
+</div>`;
+  }).join('');
+}
+
+load();
+</script>
+</body>
+</html>
